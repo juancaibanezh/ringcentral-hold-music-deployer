@@ -1,0 +1,14 @@
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.pyc
+*.sqlite3
+*.db
+.to-be-uploaded/
+to-be-uploaded/
+success/
+reports/
+.DS_Store
