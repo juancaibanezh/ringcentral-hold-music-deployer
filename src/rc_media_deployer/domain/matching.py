@@ -21,7 +21,9 @@ def parse_audio(path: Path) -> tuple[str, str] | None:
     return parts[0], normalize_name(parts[1])
 
 
-def match_audio_files(paths: list[Path], sites: list[SiteTarget]) -> tuple[list[AudioMatch], list[str]]:
+def match_audio_files(
+    paths: list[Path], sites: list[SiteTarget]
+) -> tuple[list[AudioMatch], list[str]]:
     matches: list[AudioMatch] = []
     errors: list[str] = []
     used_sites: set[int] = set()
@@ -34,7 +36,8 @@ def match_audio_files(paths: list[Path], sites: list[SiteTarget]) -> tuple[list[
         candidates = [
             site
             for site in sites
-            if slug in {normalize_name(site.audio_match_name), *(normalize_name(a) for a in site.aliases)}
+            if slug
+            in {normalize_name(site.audio_match_name), *(normalize_name(a) for a in site.aliases)}
         ]
         if len(candidates) != 1:
             label = "UNMATCHED" if not candidates else "AMBIGUOUS"

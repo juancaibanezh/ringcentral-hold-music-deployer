@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, create_engine, select
@@ -75,34 +75,84 @@ class Database:
             rows = session.scalars(select(SiteRow).where(SiteRow.active.is_(True))).unique().all()
             return [
                 SiteTarget(
-                    id=row.id, name=row.name, audio_match_name=row.audio_match_name,
+                    id=row.id,
+                    name=row.name,
+                    audio_match_name=row.audio_match_name,
                     aliases=tuple(a.alias for a in row.aliases),
-                    extensions=tuple(ExtensionTarget(e.ringcentral_id, e.number, e.name, e.extension_type) for e in row.extensions if e.active),
+                    extensions=tuple(
+                        ExtensionTarget(e.ringcentral_id, e.number, e.name, e.extension_type)
+                        for e in row.extensions
+                        if e.active
+                    ),
                 )
                 for row in rows
             ]
 
-    def add_site(self, name: str, audio_match_name: str, aliases: list[str], extensions: list[ExtensionTarget]) -> None:
+    def add_site(
+        self,
+        name: str,
+        audio_match_name: str,
+        aliases: list[str],
+        extensions: list[ExtensionTarget],
+    ) -> None:
         with Session(self.engine) as session:
             row = SiteRow(name=name, audio_match_name=audio_match_name)
             row.aliases = [AliasRow(alias=a) for a in aliases]
-            row.extensions = [ExtensionRow(ringcentral_id=e.ringcentral_id, number=e.number, name=e.name, extension_type=e.extension_type) for e in extensions]
-            session.add(row); session.commit()
+            row.extensions = [
+                ExtensionRow(
+                    ringcentral_id=e.ringcentral_id,
+                    number=e.number,
+                    name=e.name,
+                    extension_type=e.extension_type,
+                )
+                for e in extensions
+            ]
+            session.add(row)
+            session.commit()
 
     def begin_deployment(self, period: str) -> int:
         with Session(self.engine) as session:
-            row = DeploymentRow(period=period, started_at=datetime.now(timezone.utc), status="RUNNING")
-            session.add(row); session.commit(); return row.id
+            row = DeploymentRow(period=period, started_at=datetime.now(UTC), status="RUNNING")
+            session.add(row)
+            session.commit()
+            return row.id
 
-    def add_result(self, deployment_id: int, site_id: int, extension_id: str, audio_name: str, status: str, http_status: int | None, attempts: int, error: str | None) -> None:
+    def add_result(
+        self,
+        deployment_id: int,
+        site_id: int,
+        extension_id: str,
+        audio_name: str,
+        status: str,
+        http_status: int | None,
+        attempts: int,
+        error: str | None,
+    ) -> None:
         with Session(self.engine) as session:
-            session.add(ResultRow(deployment_id=deployment_id, site_id=site_id, extension_id=extension_id, audio_name=audio_name, status=status, http_status=http_status, attempts=attempts, error=error)); session.commit()
+            session.add(
+                ResultRow(
+                    deployment_id=deployment_id,
+                    site_id=site_id,
+                    extension_id=extension_id,
+                    audio_name=audio_name,
+                    status=status,
+                    http_status=http_status,
+                    attempts=attempts,
+                    error=error,
+                )
+            )
+            session.commit()
 
     def finish_deployment(self, deployment_id: int, status: str) -> None:
         with Session(self.engine) as session:
-            row=session.get(DeploymentRow, deployment_id); assert row is not None
-            row.status=status; row.completed_at=datetime.now(timezone.utc); session.commit()
+            row = session.get(DeploymentRow, deployment_id)
+            assert row is not None
+            row.status = status
+            row.completed_at = datetime.now(UTC)
+            session.commit()
 
     def history(self) -> list[DeploymentRow]:
         with Session(self.engine) as session:
-            return list(session.scalars(select(DeploymentRow).order_by(DeploymentRow.id.desc())).all())
+            return list(
+                session.scalars(select(DeploymentRow).order_by(DeploymentRow.id.desc())).all()
+            )

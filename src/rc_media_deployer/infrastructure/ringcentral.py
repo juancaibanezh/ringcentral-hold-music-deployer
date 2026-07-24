@@ -8,6 +8,8 @@ import requests
 from rc_media_deployer.domain.models import ExtensionTarget
 from rc_media_deployer.settings import Settings
 
+QueryParams = dict[str, str | int | list[str]]
+
 
 class RingCentralGateway:
     def __init__(self, settings: Settings) -> None:
@@ -17,9 +19,7 @@ class RingCentralGateway:
 
     def _jwt(self, profile: str) -> str:
         value = (
-            self.settings.rc_jwt_primary
-            if profile == "PRIMARY"
-            else self.settings.rc_jwt_failover
+            self.settings.rc_jwt_primary if profile == "PRIMARY" else self.settings.rc_jwt_failover
         )
         if not value:
             raise RuntimeError(f"JWT not configured for {profile}")
@@ -48,7 +48,10 @@ class RingCentralGateway:
     def list_extensions(self) -> list[ExtensionTarget]:
         token = self._token("PRIMARY")
         url = f"{self.settings.rc_server_url.rstrip('/')}/restapi/v1.0/account/~/extension"
-        params: dict[str, object] | None = {"perPage": 1000, "type": ["User", "Department"]}
+        params: QueryParams | None = {
+            "perPage": 1000,
+            "type": ["User", "Department"],
+        }
         result: list[ExtensionTarget] = []
 
         while True:

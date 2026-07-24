@@ -25,8 +25,18 @@ def _period_folder(period: str) -> str:
         month.lower(): index
         for index, month in enumerate(
             (
-                "January", "February", "March", "April", "May", "June",
-                "July", "August", "September", "October", "November", "December",
+                "January",
+                "February",
+                "March",
+                "April",
+                "May",
+                "June",
+                "July",
+                "August",
+                "September",
+                "October",
+                "November",
+                "December",
             ),
             1,
         )
@@ -96,8 +106,13 @@ def export_sites_csv(path: Path, db: Database) -> None:
         writer = csv.writer(handle)
         writer.writerow(
             [
-                "site", "audio_match_name", "aliases", "extension_number",
-                "extension_name", "extension_type", "ringcentral_id",
+                "site",
+                "audio_match_name",
+                "aliases",
+                "extension_number",
+                "extension_name",
+                "extension_type",
+                "ringcentral_id",
             ]
         )
         for site in db.list_sites():
